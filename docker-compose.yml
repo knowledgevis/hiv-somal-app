@@ -10,9 +10,29 @@ services:
     volumes:
       - mongod_data:/data/db
       - mongod_config:/data/configdb
+      - /mnt/s3fs/mongo_backups:/mongo_backups
+
+  mongo-backup:
+    image: docker:27-cli
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    environment:
+      GIRDER_MONGO_URI: ${GIRDER_MONGO_URI:?set GIRDER_MONGO_URI}
+      MONGO_BACKUP_COUNT: ${MONGO_BACKUP_COUNT:-5}
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME}
+      TZ: UTC
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./mongo-backup.sh:/usr/local/bin/mongo-backup.sh:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        printf '%s\n' '0 3 * * * /bin/sh /usr/local/bin/mongo-backup.sh >> /proc/1/fd/1 2>> /proc/1/fd/2' > /etc/crontabs/root
+        exec crond -f -l 2
 
   girder:
-    build: ./girder 
+    build: ../girder
     image: girder-local:3.2.18
     depends_on:
       - mongodb
@@ -27,7 +47,7 @@ services:
       - "${GIRDER_MONGO_URI:?set GIRDER_MONGO_URI}"
 
   experiment-UI:
-    build: ./HIV-SOMAL-UI
+    build: ../HIV-SOMAL-UI
     image: hiv-somal-experiment-manager
     depends_on:
       - girder
