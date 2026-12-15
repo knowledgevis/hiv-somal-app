@@ -52,7 +52,7 @@ services:
 
   hiv-somal-frontend:
     build:
-      context: ./HIV-SOMAL-UI
+      context: ./hiv-somal-frontend
       dockerfile: Dockerfile
     image: hiv-somal-frontend
     depends_on:

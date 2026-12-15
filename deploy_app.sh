@@ -1,5 +1,5 @@
-#!/bin/bash
-set -e
+#!/bin/bash -v
+#set -e
 
 echo 'if needed, downloading the hiv-somal app frontend and backend components'
 
@@ -13,12 +13,19 @@ echo 'if needed, downloading the hiv-somal app frontend and backend components'
 wait
 
 echo 'pulling any changes from the source repositories'
-git -C frontend pull &
-git -C backend pull &
+git -C hiv-somal-frontend pull &
+git -C hiv-somal-backend pull &
 
 # wait for pulls to complete
 wait
 
 # Build and start containers
 echo 'building and starting the hiv-somal application'
-docker compose up --build -d
+# girder needs to build from its own directory
+cd ./hiv-somal-backend
+echo 'building backend'
+sudo docker build -t hiv-somal-backend .
+cd ../hiv-somal-frontend
+echo 'building frontend'
+sudo docker build -t hiv-somal-frontend .
+sudo docker compose up  -d
